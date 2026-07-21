@@ -13,6 +13,7 @@ import {
   DEFAULT_ACCOUNTS
 } from './services/socialManager';
 import { ConnectModal } from './components/ConnectModal';
+import { LegalModal } from './components/LegalModal';
 import { OAuthCallbackHandler } from './components/OAuthCallbackHandler';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from './components/ui/dropdown-menu';
 import { Button } from './components/ui/button';
@@ -50,9 +51,8 @@ function MetricCard({ title, value, change, icon, accentColor, topBarColor, subt
           <p className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">{title}</p>
           <p className="text-4xl font-extrabold text-slate-900 tracking-tight mb-3">{value}</p>
           <div className="flex items-center gap-1.5">
-            <span className={`inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-1 rounded-full ${
-              isPositive ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
-            }`}>
+            <span className={`inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-1 rounded-full ${isPositive ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+              }`}>
               {isPositive ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
               {isPositive ? '+' : ''}{change}%
             </span>
@@ -82,9 +82,8 @@ function PlatformStatsCard({ platform, account, icon, headerGradient, badgeBg, o
   const platformName = platform === 'youtube' ? 'YouTube' : platform === 'instagram' ? 'Instagram' : 'TikTok';
 
   return (
-    <div className={`bg-white rounded-3xl shadow-md border-2 transition-all duration-300 transform hover:-translate-y-1 overflow-hidden ${
-      account.connected ? 'border-slate-200 hover:shadow-xl' : 'border-dashed border-slate-300'
-    }`}>
+    <div className={`bg-white rounded-3xl shadow-md border-2 transition-all duration-300 transform hover:-translate-y-1 overflow-hidden ${account.connected ? 'border-slate-200 hover:shadow-xl' : 'border-dashed border-slate-300'
+      }`}>
       {/* Solid Vibrant Platform Header Bar */}
       <div className={`p-4 text-white ${headerGradient} flex items-center justify-between`}>
         <div className="flex items-center gap-3">
@@ -172,7 +171,14 @@ export default function App() {
   const [accounts, setAccounts] = useState<Record<PlatformType, AccountInfo>>(DEFAULT_ACCOUNTS);
   const [modalPlatform, setModalPlatform] = useState<PlatformType | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isLegalOpen, setIsLegalOpen] = useState(false);
+  const [legalTab, setLegalTab] = useState<'privacy' | 'terms'>('privacy');
   const [isSyncing, setIsSyncing] = useState(false);
+
+  const openLegalModal = (tab: 'privacy' | 'terms') => {
+    setLegalTab(tab);
+    setIsLegalOpen(true);
+  };
 
   const loadAccountsFromStorage = useCallback(() => {
     const loaded = getStoredAccounts();
@@ -237,7 +243,7 @@ export default function App() {
       <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-600/15 rounded-full blur-3xl pointer-events-none" />
 
       <div className="max-w-[1400px] mx-auto bg-slate-100 rounded-[2.5rem] shadow-2xl p-6 sm:p-10 border-4 border-slate-800 relative z-10">
-        
+
         {/* Top Header */}
         <div className="mb-8 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between border-b-2 border-slate-200 pb-8">
           <div>
@@ -369,11 +375,10 @@ export default function App() {
               <button
                 key={range.id}
                 onClick={() => setTimeRange(range.id)}
-                className={`px-5 py-2.5 rounded-2xl text-xs font-extrabold transition-all duration-200 ${
-                  timeRange === range.id
-                    ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
-                    : 'bg-transparent text-slate-600 hover:bg-slate-100'
-                }`}
+                className={`px-5 py-2.5 rounded-2xl text-xs font-extrabold transition-all duration-200 ${timeRange === range.id
+                  ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
+                  : 'bg-transparent text-slate-600 hover:bg-slate-100'
+                  }`}
               >
                 {range.label}
               </button>
@@ -437,16 +442,16 @@ export default function App() {
               <AreaChart data={viewsData}>
                 <defs>
                   <linearGradient id="colorYoutube" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#FF0033" stopOpacity={0.4}/>
-                    <stop offset="95%" stopColor="#FF0033" stopOpacity={0}/>
+                    <stop offset="5%" stopColor="#FF0033" stopOpacity={0.4} />
+                    <stop offset="95%" stopColor="#FF0033" stopOpacity={0} />
                   </linearGradient>
                   <linearGradient id="colorTiktok" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#00F2FE" stopOpacity={0.4}/>
-                    <stop offset="95%" stopColor="#00F2FE" stopOpacity={0}/>
+                    <stop offset="5%" stopColor="#00F2FE" stopOpacity={0.4} />
+                    <stop offset="95%" stopColor="#00F2FE" stopOpacity={0} />
                   </linearGradient>
                   <linearGradient id="colorInstagram" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#E1306C" stopOpacity={0.4}/>
-                    <stop offset="95%" stopColor="#E1306C" stopOpacity={0}/>
+                    <stop offset="5%" stopColor="#E1306C" stopOpacity={0.4} />
+                    <stop offset="95%" stopColor="#E1306C" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
@@ -620,12 +625,93 @@ export default function App() {
           </div>
         </div>
 
+        {/* Dashboard Footer */}
+        <footer className="mt-12 pt-10 border-t-2 border-slate-200">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+            {/* Column 1: Brand */}
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <div className="p-2 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl shadow-md">
+                  <Zap className="w-5 h-5" />
+                </div>
+                <span className="text-lg font-black text-slate-900 tracking-tight">Social Dashboard</span>
+              </div>
+              <p className="text-xs font-semibold text-slate-500 leading-relaxed">
+                Unified social media analytics and real-time statistics tracking for YouTube, Instagram, and TikTok creators.
+              </p>
+            </div>
+
+            {/* Column 2: Connected APIs */}
+            <div>
+              <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 mb-3">Integrations</h4>
+              <ul className="space-y-2 text-xs font-bold text-slate-600">
+                <li className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-red-600"></span>
+                  YouTube Data API v3
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-pink-600"></span>
+                  Instagram Graph API
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-cyan-400"></span>
+                  TikTok Display API
+                </li>
+              </ul>
+            </div>
+
+            {/* Column 3: Features */}
+            <div>
+              <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 mb-3">Features</h4>
+              <ul className="space-y-2 text-xs font-bold text-slate-600">
+                <li>OAuth 2.0 Direct Auth</li>
+                <li>Real-Time Metric Sync</li>
+                <li>Time-Series Visualizations</li>
+                <li>Local State Persistence</li>
+              </ul>
+            </div>
+
+            {/* Column 4: System Status */}
+            <div>
+              <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 mb-3">System Status</h4>
+              <div className="bg-emerald-50 border-2 border-emerald-200 p-3.5 rounded-2xl">
+                <div className="flex items-center gap-2 text-emerald-800 font-extrabold text-xs mb-1">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                  All Systems Operational
+                </div>
+                <p className="text-[11px] font-semibold text-emerald-700">
+                  APIs & OAuth endpoints connected and responding normally.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Bar */}
+          <div className="pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-bold text-slate-400">
+            <p>© 2026 Social Analytics Dashboard. Built by <a href="https://rjviernes.tech" target="_blank" rel="noreferrer" className="hover:text-slate-900 cursor-pointer underline">Roel</a></p>
+            <div className="flex items-center gap-4 text-slate-500">
+              <span onClick={() => openLegalModal('privacy')} className="hover:text-slate-900 cursor-pointer">Privacy Policy</span>
+              <span>•</span>
+              <span onClick={() => openLegalModal('terms')} className="hover:text-slate-900 cursor-pointer">Terms of Service</span>
+              <span>•</span>
+              <span onClick={() => openLegalModal('privacy')} className="hover:text-slate-900 cursor-pointer">API Docs</span>
+            </div>
+          </div>
+        </footer>
+
         {/* Connect Modal */}
         <ConnectModal
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
           platform={modalPlatform}
           onConnect={handleConnect}
+        />
+
+        {/* Legal Terms & Privacy Modal */}
+        <LegalModal
+          isOpen={isLegalOpen}
+          onClose={() => setIsLegalOpen(false)}
+          initialTab={legalTab}
         />
       </div>
     </div>
