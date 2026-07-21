@@ -1,19 +1,11 @@
-import requests
+"""
+Instagram & Facebook Graph API Token Exchange and User Insights Helper
+"""
 import os
+import requests
 
-# Required environment variables for Instagram token exchange
-short_lived_token = os.getenv('IG_TOKEN')
-app_secret = os.getenv('IG_APP_SECRET')
-
-if not short_lived_token:
-    raise ValueError("IG_TOKEN environment variable not set")
-if not app_secret:
-    raise ValueError("IG_APP_SECRET environment variable not set")
-
-
-def exchange_instagram_token(short_token, app_secret):
-    """Exchange a short-lived Instagram token for a long-lived one."""
-    # Instagram Graph API long-lived token endpoint
+def exchange_instagram_token(short_token: str, app_secret: str) -> dict:
+    """Exchange a short-lived Instagram token for a long-lived access token."""
     exchange_url = "https://graph.instagram.com/access_token"
     params = {
         'grant_type': 'ig_exchange_token',
@@ -25,23 +17,23 @@ def exchange_instagram_token(short_token, app_secret):
     resp.raise_for_status()
     return resp.json()
 
+def fetch_instagram_profile(access_token: str) -> dict:
+    """Fetch Instagram user profile and media counts using Graph API."""
+    url = f"https://graph.instagram.com/me?fields=id,username,account_type,media_count&access_token={access_token}"
+    resp = requests.get(url, timeout=15)
+    resp.raise_for_status()
+    return resp.json()
 
 if __name__ == '__main__':
-    try:
-        result = exchange_instagram_token(short_lived_token, app_secret)
-        print('Long-lived Instagram token response:')
-        print(result)
+    short_lived_token = os.getenv('IG_TOKEN')
+    app_secret = os.getenv('IG_APP_SECRET')
 
-        if 'access_token' in result:
-            print('\nLong-lived access token:')
-            print(result['access_token'])
-        if 'expires_in' in result:
-            print(f"Expires in: {result['expires_in']} seconds")
-
-    except requests.exceptions.HTTPError as e:
-        print('HTTP error while exchanging token:')
-        print(e)
-        print(e.response.text if e.response is not None else '')
-    except Exception as e:
-        print('Error while exchanging token:')
-        print(str(e))
+    if short_lived_token and app_secret:
+        try:
+            print("Exchanging Instagram token...")
+            result = exchange_instagram_token(short_lived_token, app_secret)
+            print("Long-lived token response:", result)
+        except Exception as e:
+            print(f"Error during Instagram token exchange: {e}")
+    else:
+        print("Note: Set IG_TOKEN and IG_APP_SECRET environment variables to test live Instagram exchange.")

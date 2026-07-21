@@ -1,0 +1,95 @@
+import { PlatformType } from '../types/social';
+
+const OAUTH_SETTINGS_KEY = 'sm_dashboard_oauth_credentials_v1';
+
+export interface OAuthCredentials {
+  youtubeClientId: string;
+  instagramAppId: string;
+  tiktokClientKey: string;
+  redirectUri: string;
+}
+
+export const DEFAULT_OAUTH_CONFIG: OAuthCredentials = {
+  youtubeClientId: '',
+  instagramAppId: '',
+  tiktokClientKey: '',
+  redirectUri: typeof window !== 'undefined' ? `${window.location.origin}` : 'http://localhost:5173'
+};
+
+export function getOAuthCredentials(): OAuthCredentials {
+  try {
+    const stored = localStorage.getItem(OAUTH_SETTINGS_KEY);
+    if (stored) {
+      return { ...DEFAULT_OAUTH_CONFIG, ...JSON.parse(stored) };
+    }
+  } catch (e) {
+    console.error('Failed to load OAuth credentials', e);
+  }
+  return DEFAULT_OAUTH_CONFIG;
+}
+
+export function saveOAuthCredentials(creds: Partial<OAuthCredentials>): OAuthCredentials {
+  const current = getOAuthCredentials();
+  const updated = { ...current, ...creds };
+  try {
+    localStorage.setItem(OAUTH_SETTINGS_KEY, JSON.stringify(updated));
+  } catch (e) {
+    console.error('Failed to save OAuth credentials', e);
+  }
+  return updated;
+}
+
+export function generateOAuthUrl(platform: PlatformType, customClientId?: string): string {
+  const creds = getOAuthCredentials();
+  const redirectUri = creds.redirectUri || window.location.origin;
+  const state = JSON.stringify({ platform, timestamp: Date.now() });
+
+  if (platform === 'youtube') {
+    const clientId = customClientId || creds.youtubeClientId;
+    if (!clientId) {
+      throw new Error('YouTube Client ID is missing. Please configure your Google Client ID in settings.');
+    }
+    const params = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: redirectUri,
+      response_type: 'token', // Implicit OAuth flow returns access_token directly in hash
+      scope: 'https://www.googleapis.com/auth/youtube.readonly',
+      include_granted_scopes: 'true',
+      state: state,
+      prompt: 'consent'
+    });
+    return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
+  }
+
+  if (platform === 'instagram') {
+    const appId = customClientId || creds.instagramAppId;
+    if (!appId) {
+      throw new Error('Instagram App ID is missing. Please configure your Instagram App ID in settings.');
+    }
+    const params = new URLSearchParams({
+      client_id: appId,
+      redirect_uri: redirectUri,
+      scope: 'user_profile,user_media',
+      response_type: 'code',
+      state: state
+    });
+    return `https://api.instagram.com/oauth/authorize?${params.toString()}`;
+  }
+
+  if (platform === 'tiktok') {
+    const clientKey = customClientId || creds.tiktokClientKey;
+    if (!clientKey) {
+      throw new Error('TikTok Client Key is missing. Please configure your TikTok Client Key in settings.');
+    }
+    const params = new URLSearchParams({
+      client_key: clientKey,
+      scope: 'user.info.basic,user.info.stats',
+      response_type: 'code',
+      redirect_uri: redirectUri,
+      state: state
+    });
+    return `https://www.tiktok.com/v2/auth/authorize/?${params.toString()}`;
+  }
+
+  throw new Error(`Unsupported platform ${platform}`);
+}
