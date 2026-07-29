@@ -4,6 +4,15 @@ Instagram & Facebook Graph API Token Exchange and User Insights Helper
 import os
 import requests
 
+# Auto-load .env file if present
+if os.path.exists('.env'):
+    with open('.env') as f:
+        for line in f:
+            line = line.strip()
+            if line and not line.startswith('#') and '=' in line:
+                key, val = line.split('=', 1)
+                os.environ.setdefault(key.strip(), val.strip().strip('"\''))
+
 def exchange_instagram_token(short_token: str, app_secret: str) -> dict:
     """Exchange a short-lived Instagram token for a long-lived access token."""
     exchange_url = "https://graph.instagram.com/access_token"

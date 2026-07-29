@@ -10,9 +10,9 @@ export interface OAuthCredentials {
 }
 
 export const DEFAULT_OAUTH_CONFIG: OAuthCredentials = {
-  youtubeClientId: '',
-  instagramAppId: '',
-  tiktokClientKey: '',
+  youtubeClientId: (import.meta.env.VITE_YOUTUBE_CLIENT_ID as string) || '',
+  instagramAppId: (import.meta.env.VITE_INSTAGRAM_APP_ID as string) || '',
+  tiktokClientKey: (import.meta.env.VITE_TIKTOK_CLIENT_KEY as string) || '',
   redirectUri: typeof window !== 'undefined' ? `${window.location.origin}` : 'http://localhost:5173'
 };
 

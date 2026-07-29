@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { TrendingUp, TrendingDown, Users, Eye, Heart, MessageCircle, Share2, Youtube, Instagram, RefreshCw, LogOut, ChevronDown, Sparkles, Zap, ArrowUpRight } from 'lucide-react';
+import { TrendingUp, TrendingDown, Users, Eye, Heart, MessageCircle, Share2, Youtube, Instagram, RefreshCw, LogOut, ChevronDown, Sparkles, Zap, ArrowUpRight, Activity, Flame } from 'lucide-react';
 import { Toaster, toast } from 'sonner';
+// @ts-ignore
+import confetti from 'canvas-confetti';
 
 import { PlatformType, AccountInfo } from './types/social';
 import {
@@ -17,6 +19,9 @@ import { LegalModal } from './components/LegalModal';
 import { OAuthCallbackHandler } from './components/OAuthCallbackHandler';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from './components/ui/dropdown-menu';
 import { Button } from './components/ui/button';
+import { Switch } from './components/ui/switch';
+import { Label } from './components/ui/label';
+import { Badge } from './components/ui/badge';
 
 function formatNumber(num: number): string {
   if (num >= 1_000_000) {
@@ -174,6 +179,219 @@ export default function App() {
   const [isLegalOpen, setIsLegalOpen] = useState(false);
   const [legalTab, setLegalTab] = useState<'privacy' | 'terms'>('privacy');
   const [isSyncing, setIsSyncing] = useState(false);
+
+  // Real-time Dashboard Tab State
+  const [activeTab, setActiveTab] = useState<'overview' | 'realtime'>('overview');
+
+  // Real-time Traffic Simulator States
+  const [isLiveSyncing, setIsLiveSyncing] = useState(true);
+  const [trafficRate, setTrafficRate] = useState(2000); // interval in ms
+  const [realTimeMetrics, setRealTimeMetrics] = useState({
+    activeSessionViews: 1420,
+    followersGained: 24,
+    engagementSpike: 8.4,
+    sessionComments: 18
+  });
+
+  interface RealTimePoint {
+    time: string;
+    youtube: number;
+    instagram: number;
+    tiktok: number;
+  }
+
+  const [realTimeData, setRealTimeData] = useState<RealTimePoint[]>(() => {
+    const data: RealTimePoint[] = [];
+    const now = Date.now();
+    for (let i = 11; i >= 0; i--) {
+      const t = new Date(now - i * 2000);
+      data.push({
+        time: t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        youtube: 45 + Math.floor(Math.random() * 20),
+        instagram: 30 + Math.floor(Math.random() * 15),
+        tiktok: 60 + Math.floor(Math.random() * 30),
+      });
+    }
+    return data;
+  });
+
+  interface SocialEvent {
+    id: string;
+    platform: PlatformType;
+    type: 'follower' | 'view' | 'comment' | 'share' | 'viral';
+    message: string;
+    timestamp: string;
+    value?: string | number;
+  }
+
+  const [activeEvents, setActiveEvents] = useState<SocialEvent[]>(() => [
+    {
+      id: 'init-1',
+      platform: 'tiktok',
+      type: 'follower',
+      message: 'New follower @user_tiktok joined!',
+      timestamp: new Date(Date.now() - 15000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    },
+    {
+      id: 'init-2',
+      platform: 'youtube',
+      type: 'comment',
+      message: '@tech_guru commented: "This dashboard looks clean!"',
+      timestamp: new Date(Date.now() - 10000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    },
+    {
+      id: 'init-3',
+      platform: 'instagram',
+      type: 'share',
+      message: '@creative_hub shared your post',
+      timestamp: new Date(Date.now() - 5000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    }
+  ]);
+
+  useEffect(() => {
+    if (!isLiveSyncing || activeTab !== 'realtime') return;
+
+    const interval = setInterval(() => {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+      const ytActive = accounts.youtube.connected || accounts.youtube.isDemo;
+      const igActive = accounts.instagram.connected || accounts.instagram.isDemo;
+      const ttActive = accounts.tiktok.connected || accounts.tiktok.isDemo;
+
+      const ytDelta = ytActive ? 40 + Math.floor(Math.random() * 30) : 0;
+      const igDelta = igActive ? 25 + Math.floor(Math.random() * 20) : 0;
+      const ttDelta = ttActive ? 70 + Math.floor(Math.random() * 45) : 0;
+
+      setRealTimeData(prev => {
+        const next = [...prev];
+        if (next.length >= 12) {
+          next.shift();
+        }
+        next.push({
+          time: timeStr,
+          youtube: ytDelta,
+          instagram: igDelta,
+          tiktok: ttDelta
+        });
+        return next;
+      });
+
+      setRealTimeMetrics(prev => {
+        const newFollowers = prev.followersGained + (Math.random() > 0.6 ? 1 : 0);
+        const newComments = prev.sessionComments + (Math.random() > 0.7 ? 1 : 0);
+        const totalViewsDelta = Math.floor((ytDelta + igDelta + ttDelta) * (trafficRate / 1000));
+        
+        return {
+          activeSessionViews: prev.activeSessionViews + totalViewsDelta,
+          followersGained: newFollowers,
+          engagementSpike: Number((8.0 + Math.random() * 1.5).toFixed(1)),
+          sessionComments: newComments
+        };
+      });
+
+      if (Math.random() > 0.5) {
+        const platforms: PlatformType[] = [];
+        if (ytActive) platforms.push('youtube');
+        if (igActive) platforms.push('instagram');
+        if (ttActive) platforms.push('tiktok');
+
+        if (platforms.length > 0) {
+          const selectedPlatform = platforms[Math.floor(Math.random() * platforms.length)];
+          const eventTypes: ('follower' | 'comment' | 'share')[] = ['follower', 'comment', 'share'];
+          const selectedType = eventTypes[Math.floor(Math.random() * eventTypes.length)];
+          
+          let message = '';
+          const randomUser = `user_${Math.floor(Math.random() * 1000)}`;
+
+          if (selectedPlatform === 'youtube') {
+            if (selectedType === 'follower') message = `New subscriber @${randomUser} joined the channel!`;
+            else if (selectedType === 'comment') {
+              const comments = ["Awesome update!", "Can you show the code?", "Love the charts!", "Clear explanation!"];
+              message = `@${randomUser} commented: "${comments[Math.floor(Math.random() * comments.length)]}"`;
+            }
+            else message = `@${randomUser} shared your video.`;
+          } else if (selectedPlatform === 'instagram') {
+            if (selectedType === 'follower') message = `New follower @${randomUser} started following you!`;
+            else if (selectedType === 'comment') {
+              const comments = ["Stunning layout", "Beautiful palette!", "Awesome work!", "Insane aesthetic"];
+              message = `@${randomUser} commented: "${comments[Math.floor(Math.random() * comments.length)]}"`;
+            }
+            else message = `@${randomUser} liked and shared your story.`;
+          } else {
+            if (selectedType === 'follower') message = `New follower @${randomUser} joined your community!`;
+            else if (selectedType === 'comment') {
+              const comments = ["This is going viral", "Obsessed!", "Found this on my FYP", "Mind blown!"];
+              message = `@${randomUser} commented: "${comments[Math.floor(Math.random() * comments.length)]}"`;
+            }
+            else message = `@${randomUser} shared your video to their feed.`;
+          }
+
+          setActiveEvents(prev => [
+            {
+              id: `${Date.now()}-${Math.random()}`,
+              platform: selectedPlatform,
+              type: selectedType,
+              message,
+              timestamp: timeStr
+            },
+            ...prev.slice(0, 19)
+          ]);
+        }
+      }
+
+    }, trafficRate);
+
+    return () => clearInterval(interval);
+  }, [isLiveSyncing, trafficRate, activeTab, accounts]);
+
+  const triggerViralSpike = () => {
+    confetti({
+      particleCount: 150,
+      spread: 80,
+      origin: { y: 0.6 }
+    });
+
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+    setRealTimeData(prev => {
+      const next = [...prev];
+      if (next.length >= 12) {
+        next.shift();
+      }
+      next.push({
+        time: timeStr,
+        youtube: accounts.youtube.connected || accounts.youtube.isDemo ? 800 + Math.floor(Math.random() * 200) : 0,
+        instagram: accounts.instagram.connected || accounts.instagram.isDemo ? 600 + Math.floor(Math.random() * 150) : 0,
+        tiktok: accounts.tiktok.connected || accounts.tiktok.isDemo ? 1200 + Math.floor(Math.random() * 300) : 0
+      });
+      return next;
+    });
+
+    setRealTimeMetrics(prev => ({
+      activeSessionViews: prev.activeSessionViews + 25000,
+      followersGained: prev.followersGained + 350,
+      engagementSpike: 45.8,
+      sessionComments: prev.sessionComments + 84
+    }));
+
+    setActiveEvents(prev => [
+      {
+        id: `${Date.now()}-viral`,
+        platform: accounts.tiktok.connected ? 'tiktok' : accounts.youtube.connected ? 'youtube' : 'instagram',
+        type: 'viral',
+        message: '⚡ VIRAL SPIKE TRIGGERED: Video trended on platform FYP (+25K views)!',
+        timestamp: timeStr
+      },
+      ...prev.slice(0, 19)
+    ]);
+
+    toast.success('Viral traffic spike simulated successfully!', {
+      icon: '🔥',
+      duration: 3000
+    });
+  };
 
   const openLegalModal = (tab: 'privacy' | 'terms') => {
     setLegalTab(tab);
@@ -363,7 +581,37 @@ export default function App() {
           </div>
         </div>
 
-        {/* Time Range Filter Bar */}
+        {/* Navigation Tabs */}
+        <div className="mb-8 flex border-b-2 border-slate-200 gap-6">
+          <button
+            onClick={() => setActiveTab('overview')}
+            className={`pb-4 text-sm font-extrabold tracking-wider uppercase border-b-4 transition-all duration-200 cursor-pointer ${
+              activeTab === 'overview'
+                ? 'border-blue-600 text-blue-600'
+                : 'border-transparent text-slate-500 hover:text-slate-700'
+            }`}
+          >
+            Historical Insights
+          </button>
+          <button
+            onClick={() => setActiveTab('realtime')}
+            className={`pb-4 text-sm font-extrabold tracking-wider uppercase border-b-4 transition-all duration-200 cursor-pointer flex items-center gap-2 ${
+              activeTab === 'realtime'
+                ? 'border-blue-600 text-blue-600'
+                : 'border-transparent text-slate-500 hover:text-slate-700'
+            }`}
+          >
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+            </span>
+            Real-time Tracker
+          </button>
+        </div>
+
+        {activeTab === 'overview' ? (
+          <>
+            {/* Time Range Filter Bar */}
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4 bg-white p-2.5 rounded-3xl border-2 border-slate-200 shadow-sm">
           <div className="flex gap-2">
             {[
@@ -501,8 +749,222 @@ export default function App() {
             </ResponsiveContainer>
           </div>
         </div>
+      </>
+    ) : (
+      <div className="space-y-8 animate-in fade-in duration-300">
+        {/* Real-time Controls Bar */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-5 rounded-3xl border-2 border-slate-200 shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-red-50 rounded-xl">
+              <Activity className="w-5 h-5 text-red-600 animate-pulse" />
+            </div>
+            <div>
+              <p className="text-sm font-black text-slate-900">Live Traffic Simulator</p>
+              <p className="text-xs font-semibold text-slate-400">Fluctuates metrics based on active platform traffic</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-4 w-full sm:w-auto">
+            <div className="flex items-center gap-2">
+              <Label htmlFor="live-sync-switch" className="text-xs font-extrabold text-slate-600 cursor-pointer">
+                Auto-Update Feed
+              </Label>
+              <Switch
+                id="live-sync-switch"
+                checked={isLiveSyncing}
+                onCheckedChange={setIsLiveSyncing}
+              />
+            </div>
 
-        {/* Platform Cards Row */}
+            <div className="h-6 w-px bg-slate-200 hidden md:block" />
+
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-extrabold text-slate-600">Sim Interval:</span>
+              <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+                {[
+                  { rate: 5000, label: '5s' },
+                  { rate: 2000, label: '2s' },
+                  { rate: 1000, label: '1s' }
+                ].map((item) => (
+                  <button
+                    key={item.rate}
+                    onClick={() => setTrafficRate(item.rate)}
+                    className={`px-3 py-1 rounded-lg text-[10px] font-black tracking-wider uppercase transition-all cursor-pointer ${
+                      trafficRate === item.rate
+                        ? 'bg-blue-600 text-white shadow-sm'
+                        : 'text-slate-500 hover:text-slate-800 hover:bg-slate-200/50'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="h-6 w-px bg-slate-200 hidden md:block" />
+
+            <Button
+              onClick={triggerViralSpike}
+              className="bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-extrabold rounded-xl text-xs py-2 px-4 flex items-center gap-1.5 shadow-md shadow-orange-500/20 active:scale-95 transition-all cursor-pointer w-full sm:w-auto justify-center border-none text-white font-bold"
+            >
+              <Flame className="w-3.5 h-3.5 fill-current animate-bounce text-white" />
+              Simulate Viral Spike
+            </Button>
+          </div>
+        </div>
+
+        {/* Real-time Metric Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <MetricCard
+            title="Active Session Views"
+            value={formatNumber(realTimeMetrics.activeSessionViews)}
+            change={14.8}
+            icon={<Eye className="w-6 h-6 text-white" />}
+            accentColor="bg-blue-600"
+            topBarColor="bg-blue-600"
+            subtext="accumulated this session"
+          />
+          <MetricCard
+            title="Subscribers Gained"
+            value={`+${realTimeMetrics.followersGained}`}
+            change={25.0}
+            icon={<Users className="w-6 h-6 text-white" />}
+            accentColor="bg-emerald-600"
+            topBarColor="bg-emerald-600"
+            subtext="session conversion"
+          />
+          <MetricCard
+            title="Live Engagement Spike"
+            value={`${realTimeMetrics.engagementSpike}%`}
+            change={8.2}
+            icon={<Heart className="w-6 h-6 text-white" />}
+            accentColor="bg-pink-600"
+            topBarColor="bg-pink-600"
+            subtext="current spike rate"
+          />
+          <MetricCard
+            title="Session Comments"
+            value={formatNumber(realTimeMetrics.sessionComments)}
+            change={3.4}
+            icon={<MessageCircle className="w-6 h-6 text-white" />}
+            accentColor="bg-purple-600"
+            topBarColor="bg-purple-600"
+            subtext="feed comments logged"
+          />
+        </div>
+
+        {/* Real-time Chart & Activity Log Feed Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Rolling Area Chart */}
+          <div className="lg:col-span-2 bg-white rounded-3xl p-6 shadow-md border-2 border-slate-200 flex flex-col justify-between">
+            <div className="mb-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-xl font-black text-slate-900">Real-time Traffic (Views/sec)</h3>
+                  <p className="text-xs font-semibold text-slate-400">Live streaming performance across platforms</p>
+                </div>
+                <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200">
+                  <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping" />
+                  LIVE FEED
+                </span>
+              </div>
+            </div>
+
+            <div className="h-[300px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={realTimeData}>
+                  <defs>
+                    <linearGradient id="colorRtYoutube" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#FF0033" stopOpacity={0.4} />
+                      <stop offset="95%" stopColor="#FF0033" stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="colorRtTiktok" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#00F2FE" stopOpacity={0.4} />
+                      <stop offset="95%" stopColor="#00F2FE" stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="colorRtInstagram" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#E1306C" stopOpacity={0.4} />
+                      <stop offset="95%" stopColor="#E1306C" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <XAxis dataKey="time" stroke="#64748b" fontSize={10} fontWeight={700} />
+                  <YAxis stroke="#64748b" fontSize={10} fontWeight={700} />
+                  <Tooltip formatter={(val: number) => [`${val} views/s`, 'Traffic']} />
+                  <Legend />
+                  {(accounts.youtube.connected || accounts.youtube.isDemo) && (
+                    <Area type="monotone" dataKey="youtube" stroke="#FF0033" strokeWidth={2.5} fillOpacity={1} fill="url(#colorRtYoutube)" name="YouTube" />
+                  )}
+                  {(accounts.tiktok.connected || accounts.tiktok.isDemo) && (
+                    <Area type="monotone" dataKey="tiktok" stroke="#00F2FE" strokeWidth={2.5} fillOpacity={1} fill="url(#colorRtTiktok)" name="TikTok" />
+                  )}
+                  {(accounts.instagram.connected || accounts.instagram.isDemo) && (
+                    <Area type="monotone" dataKey="instagram" stroke="#E1306C" strokeWidth={2.5} fillOpacity={1} fill="url(#colorRtInstagram)" name="Instagram" />
+                  )}
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* Event Logger Feed */}
+          <div className="bg-white rounded-3xl p-6 shadow-md border-2 border-slate-200 flex flex-col h-[400px] lg:h-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4 shrink-0">
+              <div>
+                <h3 className="text-base font-black text-slate-900">Live Activity Feed</h3>
+                <p className="text-[10px] font-semibold text-slate-400">Streams active interactions and webhooks</p>
+              </div>
+              <Badge variant="outline" className="text-[9px] font-extrabold border-slate-200">
+                Max 20 logs
+              </Badge>
+            </div>
+
+            <div className="flex-1 overflow-y-auto pr-1 space-y-3.5 scrollbar-thin select-none max-h-[310px]">
+              {activeEvents.map((evt) => {
+                const getPlatformColor = () => {
+                  if (evt.platform === 'youtube') return 'bg-red-50 text-red-600 border-red-100';
+                  if (evt.platform === 'instagram') return 'bg-pink-50 text-pink-600 border-pink-100';
+                  return 'bg-slate-900 text-cyan-400 border-slate-800';
+                };
+
+                const getBadgeVariant = () => {
+                  if (evt.type === 'viral') return 'bg-amber-100 text-amber-900 border-amber-300 font-black';
+                  if (evt.type === 'follower') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                  if (evt.type === 'comment') return 'bg-blue-50 text-blue-700 border-blue-200';
+                  return 'bg-purple-50 text-purple-700 border-purple-200';
+                };
+
+                return (
+                  <div
+                    key={evt.id}
+                    className={`flex flex-col gap-1.5 p-3 rounded-2xl border-2 transition-all duration-300 animate-in slide-in-from-top-3 fade-in ${
+                      evt.type === 'viral'
+                        ? 'bg-amber-50/70 border-amber-200 shadow-sm shadow-amber-500/10'
+                        : 'bg-slate-50 border-slate-100'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-lg border ${getPlatformColor()}`}>
+                          {evt.platform}
+                        </span>
+                        <span className={`text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-lg border ${getBadgeVariant()}`}>
+                          {evt.type}
+                        </span>
+                      </div>
+                      <span className="text-[9px] font-black text-slate-400">{evt.timestamp}</span>
+                    </div>
+                    <p className={`text-xs font-semibold leading-relaxed ${evt.type === 'viral' ? 'text-amber-950 font-extrabold' : 'text-slate-700'}`}>
+                      {evt.message}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+    )}
+
+    {/* Platform Cards Row */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           <PlatformStatsCard
             platform="youtube"
