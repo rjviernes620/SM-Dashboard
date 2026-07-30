@@ -20,7 +20,13 @@ export function getOAuthCredentials(): OAuthCredentials {
   try {
     const stored = localStorage.getItem(OAUTH_SETTINGS_KEY);
     if (stored) {
-      return { ...DEFAULT_OAUTH_CONFIG, ...JSON.parse(stored) };
+      const parsed = JSON.parse(stored);
+      return {
+        youtubeClientId: parsed.youtubeClientId || DEFAULT_OAUTH_CONFIG.youtubeClientId,
+        instagramAppId: parsed.instagramAppId || DEFAULT_OAUTH_CONFIG.instagramAppId,
+        tiktokClientKey: parsed.tiktokClientKey || DEFAULT_OAUTH_CONFIG.tiktokClientKey,
+        redirectUri: parsed.redirectUri || DEFAULT_OAUTH_CONFIG.redirectUri
+      };
     }
   } catch (e) {
     console.error('Failed to load OAuth credentials', e);
@@ -66,14 +72,15 @@ export function generateOAuthUrl(platform: PlatformType, customClientId?: string
     if (!appId) {
       throw new Error('Instagram App ID is missing. Please configure your Instagram App ID in settings.');
     }
+    // Use Meta Facebook Login dialog for Instagram Graph API
     const params = new URLSearchParams({
       client_id: appId,
       redirect_uri: redirectUri,
-      scope: 'user_profile,user_media',
-      response_type: 'code',
+      scope: 'instagram_basic,instagram_manage_insights,pages_show_list,pages_read_engagement',
+      response_type: 'token',
       state: state
     });
-    return `https://api.instagram.com/oauth/authorize?${params.toString()}`;
+    return `https://www.facebook.com/v20.0/dialog/oauth?${params.toString()}`;
   }
 
   if (platform === 'tiktok') {

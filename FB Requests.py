@@ -27,8 +27,8 @@ def exchange_instagram_token(short_token: str, app_secret: str) -> dict:
     return resp.json()
 
 def fetch_instagram_profile(access_token: str) -> dict:
-    """Fetch Instagram user profile and media counts using Graph API."""
-    url = f"https://graph.instagram.com/me?fields=id,username,account_type,media_count&access_token={access_token}"
+    """Fetch Instagram user profile, followers, and media counts using Graph API."""
+    url = f"https://graph.instagram.com/me?fields=id,username,name,account_type,profile_picture_url,followers_count,follows_count,media_count&access_token={access_token}"
     resp = requests.get(url, timeout=15)
     resp.raise_for_status()
     return resp.json()

@@ -6,7 +6,7 @@ import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { PlatformType } from '../types/social';
 import { generateOAuthUrl, getOAuthCredentials, saveOAuthCredentials } from '../services/oauthConfig';
-import { Youtube, Instagram, Key, Sparkles, AlertCircle, Loader2, ExternalLink } from 'lucide-react';
+import { Youtube, Instagram, Key, Sparkles, AlertCircle, Loader2, ExternalLink, ShieldCheck, CheckCircle2 } from 'lucide-react';
 
 interface ConnectModalProps {
   isOpen: boolean;
@@ -169,14 +169,42 @@ export function ConnectModal({ isOpen, onClose, platform, onConnect }: ConnectMo
 
             {/* TAB 1: Real OAuth */}
             <TabsContent value="oauth" className="space-y-4">
-              <div className="bg-blue-50 border-2 border-blue-200 rounded-2xl p-4 text-xs font-bold text-blue-900 leading-relaxed">
-                Official OAuth 2.0 Auth Flow: Sign in directly on {platformNames[platform]}'s official consent page. Your profile & statistics automatically load upon return.
+              <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border-2 border-blue-200/80 rounded-2xl p-4 text-xs text-slate-800 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-blue-950 font-black text-xs">
+                    <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
+                    <span>Automatic OAuth Login</span>
+                  </div>
+                  <span className="text-[10px] font-extrabold px-2 py-0.5 bg-blue-600 text-white rounded-full">
+                    Recommended
+                  </span>
+                </div>
+                <p className="text-slate-600 text-[11px] font-medium leading-relaxed">
+                  Sign in directly on {platformNames[platform]}'s official consent page. Your <strong>Access Token</strong> and <strong>Account ID</strong> are automatically fetched upon login—no manual key entry needed!
+                </p>
+                <div className="pt-2 border-t border-blue-200/60 grid grid-cols-2 gap-2 text-[11px] font-extrabold">
+                  <div className="flex items-center gap-1.5 text-emerald-800 bg-emerald-100/80 px-2.5 py-1.5 rounded-xl border border-emerald-200">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span>Auto Token Sync</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-purple-800 bg-purple-100/80 px-2.5 py-1.5 rounded-xl border border-purple-200">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-purple-600 shrink-0" />
+                    <span>Auto Account ID</span>
+                  </div>
+                </div>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="client-id" className="text-xs font-extrabold text-slate-700">
-                  {platform === 'youtube' ? 'Google OAuth Client ID' : platform === 'instagram' ? 'Instagram App ID' : 'TikTok Client Key'}
-                </Label>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="client-id" className="text-xs font-extrabold text-slate-700">
+                    {platform === 'youtube' ? 'Google OAuth Client ID' : platform === 'instagram' ? 'Instagram App ID' : 'TikTok Client Key'}
+                  </Label>
+                  {clientIdInput && (
+                    <span className="text-[10px] font-black px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-md border border-emerald-300">
+                      ✓ App ID Configured
+                    </span>
+                  )}
+                </div>
                 <Input
                   id="client-id"
                   placeholder={
@@ -188,7 +216,7 @@ export function ConnectModal({ isOpen, onClose, platform, onConnect }: ConnectMo
                   }
                   value={clientIdInput}
                   onChange={(e) => setClientIdInput(e.target.value)}
-                  className="rounded-2xl text-xs font-semibold border-2 border-slate-200 focus:border-blue-600"
+                  className="rounded-2xl text-xs font-semibold border-2 border-slate-200 focus:border-blue-600 bg-slate-50/50"
                 />
               </div>
 
@@ -197,7 +225,7 @@ export function ConnectModal({ isOpen, onClose, platform, onConnect }: ConnectMo
                 className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-2xl py-6 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-blue-600/30 transition-all hover:scale-[1.02]"
               >
                 <ExternalLink className="w-4 h-4" />
-                Sign in with {platformNames[platform]}
+                Log in to {platformNames[platform]} via OAuth
               </Button>
             </TabsContent>
 
@@ -231,7 +259,7 @@ export function ConnectModal({ isOpen, onClose, platform, onConnect }: ConnectMo
             {/* TAB 3: Token Entry */}
             <TabsContent value="api" className="space-y-4">
               <div className="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4 text-xs font-bold text-emerald-900 leading-relaxed">
-                Direct Token Entry: Enter your OAuth Bearer Token or API key directly.
+                Developer Manual Token Entry: Skip OAuth login and paste a pre-generated Bearer Token or API key directly (useful for testing CLI tokens).
               </div>
 
               <div className="space-y-2">
